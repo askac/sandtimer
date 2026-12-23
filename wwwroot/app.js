@@ -17,10 +17,9 @@ function postHostMessage(payload) {
 }
 
 function formatDuration(totalSeconds) {
-    const clamped = Math.max(0, Math.ceil(totalSeconds));
-    const hours = Math.floor(clamped / 3600);
-    const minutes = Math.floor((clamped % 3600) / 60);
-    const seconds = clamped % 60;
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
 
     const mm = String(minutes).padStart(2, '0');
     const ss = String(seconds).padStart(2, '0');
@@ -67,7 +66,15 @@ const checkboxMute = document.getElementById('checkbox-mute');
 const checkboxOnTop = document.getElementById('checkbox-ontop');
 const btnResetView = document.getElementById('btn-reset-view');
 
-const renderer = new HourglassRenderer(canvas);
+let renderer;
+try {
+    renderer = new HourglassRenderer(canvas);
+} catch (error) {
+    console.error(error);
+    window.alert('SandTimer could not start the 3D hourglass. Check that WebGL 2 is available in Microsoft Edge WebView2.');
+    postHostMessage({ type: MessageTypes.CloseApp });
+}
+
 const soundEngine = new SoundEngine();
 
 const state = {
@@ -85,6 +92,8 @@ const state = {
     initializedFromHost: false
 };
 
+let deadlineTimer = null;
+let displayedSeconds = null;
 let completedAlertTimer = null;
 let zoomSaveDebounceTimer = null;
 
@@ -95,9 +104,12 @@ function getElapsedMs(nowMs = performance.now()) {
     return state.accumulatedElapsedMs + Math.max(0, nowMs - state.runStartPerfMs);
 }
 
+function getDurationMs() {
+    return Math.max(1000, state.durationSeconds * 1000);
+}
+
 function getProgress(nowMs = performance.now()) {
-    const totalMs = Math.max(1000, state.durationSeconds * 1000);
-    return Math.min(1, getElapsedMs(nowMs) / totalMs);
+    return Math.min(1, getElapsedMs(nowMs) / getDurationMs());
 }
 
 function clearCompletedAlert() {
@@ -108,9 +120,21 @@ function clearCompletedAlert() {
     }
 }
 
-function syncPlayPauseUi() {
+function syncTimerState() {
     iconPlay.classList.toggle('hidden', state.isRunning);
     iconPause.classList.toggle('hidden', !state.isRunning);
+
+    // WebView2 can suspend animation frames when the window is hidden.
+    clearTimeout(deadlineTimer);
+    if (state.isRunning) {
+        const remainingMs = getDurationMs() - getElapsedMs();
+        deadlineTimer = setTimeout(() => {
+            updateTimer(performance.now());
+            if (state.isRunning) {
+                syncTimerState();
+            }
+        }, Math.ceil(remainingMs));
+    }
 }
 
 function syncZoomBadgeLayout() {
@@ -137,7 +161,7 @@ function syncZoomBadgeLayout() {
     timeBadge.style.bottom = `${targetBottom}px`;
 }
 
-function syncSettingsUi() {
+function syncSettingsUi({ commitDuration = false } = {}) {
     document.documentElement.style.setProperty('--accent', state.sandColor);
     renderer.setStyle(state.styleId);
     renderer.setSandColor(state.sandColor);
@@ -160,10 +184,10 @@ function syncSettingsUi() {
 
     const mins = Math.floor(state.durationSeconds / 60);
     const secs = state.durationSeconds % 60;
-    if (document.activeElement !== inputMinutes) {
+    if (commitDuration || document.activeElement !== inputMinutes) {
         inputMinutes.value = String(mins);
     }
-    if (document.activeElement !== inputSeconds) {
+    if (commitDuration || document.activeElement !== inputSeconds) {
         inputSeconds.value = String(secs);
     }
 
@@ -188,14 +212,14 @@ function setPanelOpen(open) {
 
 function startTimer() {
     clearCompletedAlert();
-    if (getProgress() >= 0.999) {
+    if (getProgress() >= 1) {
         flipAndReset(true);
         return;
     }
     if (!state.isRunning) {
         state.runStartPerfMs = performance.now();
         state.isRunning = true;
-        syncPlayPauseUi();
+        syncTimerState();
     }
 }
 
@@ -203,7 +227,7 @@ function pauseTimer() {
     if (state.isRunning) {
         state.accumulatedElapsedMs = getElapsedMs(performance.now());
         state.isRunning = false;
-        syncPlayPauseUi();
+        syncTimerState();
     }
 }
 
@@ -222,13 +246,14 @@ function flipAndReset(autoRun = true) {
     state.accumulatedElapsedMs = 0;
     state.runStartPerfMs = performance.now();
     state.isRunning = autoRun;
-    syncPlayPauseUi();
+    syncTimerState();
 }
 
 function updateDuration(newSeconds) {
-    const sanitized = Math.max(5, Math.min(59999, Math.round(newSeconds)));
+    const maxSeconds = Number(inputMinutes.max) * 60 + Number(inputSeconds.max);
+    const sanitized = Math.max(5, Math.min(maxSeconds, Math.round(newSeconds)));
     state.durationSeconds = sanitized;
-    syncSettingsUi();
+    syncSettingsUi({ commitDuration: true });
     postHostMessage({
         type: MessageTypes.UpdateSettings,
         settings: { durationSeconds: sanitized }
@@ -257,17 +282,18 @@ function updateSandColor(hexColor) {
     });
 }
 
+function saveZoom() {
+    clearTimeout(zoomSaveDebounceTimer);
+    zoomSaveDebounceTimer = null;
+    postHostMessage({
+        type: MessageTypes.UpdateSettings,
+        settings: { zoomScale: Number(state.zoomScale.toFixed(3)) }
+    });
+}
+
 function scheduleZoomSave() {
-    if (zoomSaveDebounceTimer !== null) {
-        clearTimeout(zoomSaveDebounceTimer);
-    }
-    zoomSaveDebounceTimer = setTimeout(() => {
-        zoomSaveDebounceTimer = null;
-        postHostMessage({
-            type: MessageTypes.UpdateSettings,
-            settings: { zoomScale: Number(state.zoomScale.toFixed(3)) }
-        });
-    }, 220);
+    clearTimeout(zoomSaveDebounceTimer);
+    zoomSaveDebounceTimer = setTimeout(saveZoom, 220);
 }
 
 function updateZoomScale(nextScale) {
@@ -341,7 +367,7 @@ if (window.chrome && window.chrome.webview) {
             state.accumulatedElapsedMs = 0;
             state.runStartPerfMs = performance.now();
             state.isRunning = true;
-            syncPlayPauseUi();
+            syncTimerState();
         } else if (typeof s.durationSeconds === 'number') {
             state.durationSeconds = s.durationSeconds;
         }
@@ -364,7 +390,12 @@ btnPin.addEventListener('click', () => updateAlwaysOnTop(!state.alwaysOnTop));
 btnMute.addEventListener('click', () => updateSoundPreferences({ muted: !state.muted }));
 btnSettings.addEventListener('click', () => setPanelOpen(!state.panelOpen));
 btnCloseSettings.addEventListener('click', () => setPanelOpen(false));
-btnClose.addEventListener('click', () => postHostMessage({ type: MessageTypes.CloseApp }));
+btnClose.addEventListener('click', () => {
+    if (zoomSaveDebounceTimer !== null) {
+        saveZoom();
+    }
+    postHostMessage({ type: MessageTypes.CloseApp });
+});
 timeBadge.addEventListener('click', () => setPanelOpen(!state.panelOpen));
 
 // Settings panel controls
@@ -387,10 +418,9 @@ stylePresets.addEventListener('click', (e) => {
 });
 
 function applyCustomTimeInputs() {
-    const mins = Math.max(0, Math.min(999, parseInt(inputMinutes.value || '0', 10) || 0));
-    const secs = Math.max(0, Math.min(59, parseInt(inputSeconds.value || '0', 10) || 0));
-    const total = Math.max(5, mins * 60 + secs);
-    updateDuration(total);
+    const mins = Math.max(0, Math.min(Number(inputMinutes.max), Math.trunc(inputMinutes.valueAsNumber || 0)));
+    const secs = Math.max(0, Math.min(Number(inputSeconds.max), Math.trunc(inputSeconds.valueAsNumber || 0)));
+    updateDuration(mins * 60 + secs);
 }
 
 btnApplyTime.addEventListener('click', applyCustomTimeInputs);
@@ -441,17 +471,10 @@ checkboxOnTop.addEventListener('change', () => {
 });
 
 btnResetView.addEventListener('click', () => {
-    if (zoomSaveDebounceTimer !== null) {
-        clearTimeout(zoomSaveDebounceTimer);
-        zoomSaveDebounceTimer = null;
-    }
     renderer.resetCamera();
     state.zoomScale = renderer.getZoomScale();
     syncZoomBadgeLayout();
-    postHostMessage({
-        type: MessageTypes.UpdateSettings,
-        settings: { zoomScale: 1.0 }
-    });
+    saveZoom();
 });
 
 window.addEventListener('resize', () => {
@@ -549,16 +572,15 @@ setTimeout(() => {
     widgetRoot.classList.remove('initial-reveal');
 }, 2600);
 
-function frame(nowMs) {
-    const durationMs = Math.max(1000, state.durationSeconds * 1000);
-    const elapsedMs = getElapsedMs(nowMs);
-    let justCompleted = false;
+function updateTimer(nowMs) {
+    const durationMs = getDurationMs();
+    const elapsedMs = Math.min(durationMs, getElapsedMs(nowMs));
+    const justCompleted = state.isRunning && elapsedMs >= durationMs;
 
-    if (state.isRunning && elapsedMs >= durationMs) {
+    if (justCompleted) {
         state.accumulatedElapsedMs = durationMs;
         state.isRunning = false;
-        justCompleted = true;
-        syncPlayPauseUi();
+        syncTimerState();
 
         soundEngine.play(state.soundId, { muted: state.muted });
         widgetRoot.classList.add('completed-alert');
@@ -571,22 +593,29 @@ function frame(nowMs) {
         }, 6000);
     }
 
-    const clampedElapsed = Math.min(durationMs, getElapsedMs(nowMs));
-    const progress = clampedElapsed / durationMs;
-    const remainingSec = Math.max(0, (durationMs - clampedElapsed) / 1000);
+    const progress = elapsedMs / durationMs;
+    const remainingSec = Math.ceil((durationMs - elapsedMs) / 1000);
 
-    timeDisplay.textContent = formatDuration(remainingSec);
+    if (remainingSec !== displayedSeconds) {
+        displayedSeconds = remainingSec;
+        timeDisplay.textContent = formatDuration(remainingSec);
+    }
     renderer.setTimerVisualState({
         progress,
         isFlowing: state.isRunning && progress < 1.0,
         justCompleted
     });
-    renderer.render(nowMs);
+}
 
+function frame(nowMs) {
+    updateTimer(nowMs);
+    renderer.render(nowMs);
     requestAnimationFrame(frame);
 }
 
-syncSettingsUi();
-syncPlayPauseUi();
-postHostMessage({ type: MessageTypes.Ready });
-requestAnimationFrame(frame);
+if (renderer) {
+    syncSettingsUi();
+    syncTimerState();
+    postHostMessage({ type: MessageTypes.Ready });
+    requestAnimationFrame(frame);
+}

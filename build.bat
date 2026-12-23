@@ -15,7 +15,7 @@ echo Usage: build.bat [all ^| mini ^| dotnet]
 exit /b 1
 
 :build_dotnet
-echo [SandTimer] Publishing .NET 8 single-file executable...
+echo [SandTimer] Publishing .NET single-file executable...
 pushd "%REPO_ROOT%"
 dotnet publish -c Release -o "%REPO_ROOT%\publish"
 if errorlevel 1 (
