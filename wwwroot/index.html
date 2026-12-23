@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SandTimer</title>
+    <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+    <div id="widget-root" class="widget-root">
+        <canvas id="hourglass-canvas" class="hourglass-canvas" aria-label="3D Hourglass"></canvas>
+
+        <!-- Top floating quick bar (visible on hover or when settings are open) -->
+        <header id="quick-bar" class="quick-bar">
+            <button id="btn-drag" class="icon-btn drag-handle" type="button" title="Drag to move widget">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <circle cx="5.5" cy="3.5" r="1.2" fill="currentColor" />
+                    <circle cx="10.5" cy="3.5" r="1.2" fill="currentColor" />
+                    <circle cx="5.5" cy="8" r="1.2" fill="currentColor" />
+                    <circle cx="10.5" cy="8" r="1.2" fill="currentColor" />
+                    <circle cx="5.5" cy="12.5" r="1.2" fill="currentColor" />
+                    <circle cx="10.5" cy="12.5" r="1.2" fill="currentColor" />
+                </svg>
+            </button>
+
+            <button id="btn-play-pause" class="icon-btn primary-btn" type="button" title="Start / Pause">
+                <svg id="icon-play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <path d="M4.5 3.2L12.8 8L4.5 12.8V3.2Z" fill="currentColor" />
+                </svg>
+                <svg id="icon-pause" class="hidden" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <rect x="4" y="3.2" width="3" height="9.6" rx="0.8" fill="currentColor" />
+                    <rect x="9" y="3.2" width="3" height="9.6" rx="0.8" fill="currentColor" />
+                </svg>
+            </button>
+
+            <button id="btn-flip" class="icon-btn" type="button" title="Flip & Reset">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <path d="M12.6 5.2A5.2 5.2 0 0 0 3.5 5.8M3.4 10.8A5.2 5.2 0 0 0 12.5 10.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none" />
+                    <path d="M12.9 2.6V5.5H10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                    <path d="M3.1 13.4V10.5H6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                </svg>
+            </button>
+
+            <button id="btn-pin" class="icon-btn" type="button" title="Always on Top">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <path d="M5.2 2.5H10.8L10 6.3L12 8.2V9.5H4V8.2L6 6.3L5.2 2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" fill="none" />
+                    <path d="M8 9.5V14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+            </button>
+
+            <button id="btn-mute" class="icon-btn" type="button" title="Toggle Mute">
+                <svg id="icon-unmuted" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <path d="M2.5 6.2H5.2L8.8 3.2V12.8L5.2 9.8H2.5V6.2Z" fill="currentColor" />
+                    <path d="M11 5.4C11.9 6.2 12.4 7.1 12.4 8C12.4 8.9 11.9 9.8 11 10.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none" />
+                </svg>
+                <svg id="icon-muted" class="hidden" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <path d="M2.5 6.2H5.2L8.8 3.2V12.8L5.2 9.8H2.5V6.2Z" fill="currentColor" />
+                    <path d="M10.8 6L14 9.8M14 6L10.8 9.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+            </button>
+
+            <button id="btn-settings" class="icon-btn" type="button" title="Settings">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.5" fill="none" />
+                    <path d="M8 1.8V3.4M8 12.6V14.2M1.8 8H3.4M12.6 8H14.2M3.6 3.6L4.7 4.7M11.3 11.3L12.4 12.4M12.4 3.6L11.3 4.7M4.7 11.3L3.6 12.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+            </button>
+
+            <button id="btn-close" class="icon-btn danger-btn" type="button" title="Close Widget">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <path d="M4.2 4.2L11.8 11.8M11.8 4.2L4.2 11.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+            </button>
+        </header>
+
+        <!-- Subtle floating countdown badge below hourglass -->
+        <div id="time-badge" class="time-badge" title="Click hourglass or gear to configure">
+            <span id="time-display">05:00</span>
+        </div>
+
+        <!-- Compact settings popover -->
+        <section id="settings-panel" class="settings-panel hidden" aria-label="SandTimer Settings">
+            <div class="panel-header">
+                <span class="panel-title">Settings</span>
+                <button id="btn-close-settings" class="text-btn" type="button">Done</button>
+            </div>
+
+            <div class="setting-group">
+                <label class="group-label">Duration</label>
+                <div class="preset-row" id="duration-presets">
+                    <button class="chip-btn" type="button" data-seconds="60">1m</button>
+                    <button class="chip-btn" type="button" data-seconds="180">3m</button>
+                    <button class="chip-btn" type="button" data-seconds="300">5m</button>
+                    <button class="chip-btn" type="button" data-seconds="600">10m</button>
+                    <button class="chip-btn" type="button" data-seconds="900">15m</button>
+                    <button class="chip-btn" type="button" data-seconds="1500">25m</button>
+                </div>
+                <div class="custom-time-row">
+                    <input id="input-minutes" class="num-input" type="number" min="0" max="999" value="5" aria-label="Minutes" />
+                    <span class="unit-label">min</span>
+                    <input id="input-seconds" class="num-input" type="number" min="0" max="59" value="0" aria-label="Seconds" />
+                    <span class="unit-label">sec</span>
+                    <button id="btn-apply-time" class="action-btn" type="button">Set</button>
+                </div>
+            </div>
+
+            <div class="setting-group">
+                <label class="group-label">Style</label>
+                <div class="style-row" id="style-presets">
+                    <button class="chip-btn" type="button" data-style="classic">Classic</button>
+                    <button class="chip-btn" type="button" data-style="frameless">Frameless</button>
+                    <button class="chip-btn" type="button" data-style="diamond">Diamond</button>
+                    <button class="chip-btn" type="button" data-style="celestial">Celestial</button>
+                </div>
+            </div>
+
+            <div class="setting-group">
+                <label class="group-label">Sand Color</label>
+                <div class="swatch-row" id="color-swatches">
+                    <button class="swatch-btn" type="button" data-color="#E6B450" style="--swatch:#E6B450" title="Desert Gold"></button>
+                    <button class="swatch-btn" type="button" data-color="#F0788C" style="--swatch:#F0788C" title="Rose Quartz"></button>
+                    <button class="swatch-btn" type="button" data-color="#4AC7E8" style="--swatch:#4AC7E8" title="Ocean Cyan"></button>
+                    <button class="swatch-btn" type="button" data-color="#50D296" style="--swatch:#50D296" title="Emerald Mint"></button>
+                    <button class="swatch-btn" type="button" data-color="#A978F5" style="--swatch:#A978F5" title="Amethyst"></button>
+                    <button class="swatch-btn" type="button" data-color="#F58549" style="--swatch:#F58549" title="Sunset Amber"></button>
+                    <button class="swatch-btn" type="button" data-color="#EBF2F7" style="--swatch:#EBF2F7" title="Snow Pearl"></button>
+                    <label class="custom-color-wrap" title="Custom Sand Color">
+                        <input id="input-custom-color" type="color" value="#E6B450" />
+                        <span class="custom-color-ring"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="setting-group">
+                <div class="group-header-row">
+                    <label class="group-label" for="input-zoom">Size / Zoom</label>
+                    <span id="zoom-label" class="value-label">100%</span>
+                </div>
+                <input id="input-zoom" class="zoom-slider" type="range" min="12" max="135" step="1" value="100" />
+            </div>
+
+            <div class="setting-group">
+                <label class="group-label">Alarm Sound</label>
+                <div class="sound-row">
+                    <select id="select-sound" class="sound-select" aria-label="Alarm Sound">
+                        <option value="crystal_bell">Crystal Bell</option>
+                        <option value="zen_bowl">Zen Bowl</option>
+                        <option value="soft_marimba">Soft Marimba</option>
+                        <option value="digital_beep">Digital Beep</option>
+                    </select>
+                    <button id="btn-preview-sound" class="action-btn" type="button" title="Preview Sound">Test</button>
+                    <label class="toggle-pill">
+                        <input id="checkbox-mute" type="checkbox" />
+                        <span>Mute</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="setting-row-footer">
+                <label class="toggle-pill">
+                    <input id="checkbox-ontop" type="checkbox" checked />
+                    <span>Always on Top</span>
+                </label>
+                <button id="btn-reset-view" class="text-btn" type="button">Reset 3D View</button>
+            </div>
+            <div class="hint-line">Left-drag: Move • Right-drag: Orbit 3D • Scroll: Zoom</div>
+        </section>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+</body>
+</html>

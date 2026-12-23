@@ -1,0 +1,5 @@
+101 RCDATA "..\\wwwroot\\index.html"
+102 RCDATA "..\\wwwroot\\styles.css"
+103 RCDATA "..\\wwwroot\\app.js"
+104 RCDATA "..\\wwwroot\\renderer.js"
+105 RCDATA "..\\wwwroot\\audio.js"
