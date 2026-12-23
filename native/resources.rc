@@ -1,5 +1,33 @@
+#include <winver.h>
+#include "build\\version.h"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION SANDTIMER_FILE_VERSION
+PRODUCTVERSION SANDTIMER_FILE_VERSION
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "SandTimer Mini"
+            VALUE "FileVersion", SANDTIMER_VERSION
+            VALUE "OriginalFilename", "SandTimer-mini.exe"
+            VALUE "ProductName", "SandTimer"
+            VALUE "ProductVersion", SANDTIMER_VERSION
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END
+
 101 RCDATA "..\\wwwroot\\index.html"
 102 RCDATA "..\\wwwroot\\styles.css"
 103 RCDATA "..\\wwwroot\\app.js"
 104 RCDATA "..\\wwwroot\\renderer.js"
 105 RCDATA "..\\wwwroot\\audio.js"
+LICENSE RCDATA "..\\LICENSE"
+THIRD_PARTY_NOTICES RCDATA "..\\THIRD-PARTY-NOTICES.txt"

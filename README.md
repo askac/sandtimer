@@ -1,47 +1,47 @@
 # SandTimer
 
-A lightweight, frameless transparent 3D hourglass desktop widget for Windows built with .NET 8 and WebView2 (DirectComposition + WebGL2 + WebAudio).
+A 3D hourglass timer for Windows. Pin it above your work, watch the sand fall, and flip it to start another countdown.
 
-## Features
+[Download SandTimer Mini for Windows x64](https://github.com/askac/sandtimer/releases/latest/download/SandTimer-mini.exe) · [All releases](https://github.com/askac/sandtimer/releases)
 
-- **3D WebGL2 Hourglass Rendering**: Custom lathe and faceted crystal geometry with two-pass dielectric alpha blending, volumetric upper/lower sand simulation, falling sand stream, 3D sand particles, and smooth 180-degree flip animation.
-- **4 Selectable 3D Styles**: Switch instantly between `Classic` (turned brass pillars), `Frameless` (minimalist Nordic tulip monolith), `Diamond` (octagonal cut-crystal facets), and `Celestial` (twin spheres with armillary meridian & equatorial rings).
-- **Wide Size / Zoom Range (`12%` – `135%`)**: Shrink down to a tiny corner desktop ornament or zoom in via either the Settings slider or mouse scroll wheel.
-- **Frameless Transparent Desktop Widget**: Uses Win32 `WS_EX_NOREDIRECTIONBITMAP` with `CoreWebView2Controller` DirectComposition transparency so only the 3D hourglass floats over the desktop when idle.
-- **Sand Color Customization**: 7 curated color swatches plus a full custom color picker.
-- **Flexible Timer Duration**: Quick preset buttons (`1m` to `25m`) and custom `min` / `sec` inputs.
-- **Always on Top**: Instant pin toggle in both the hover toolbar and settings popover.
-- **Selectable Alarm Sounds & Mute**: Procedural WebAudio chimes (`Crystal Bell`, `Zen Bowl`, `Soft Marimba`, `Digital Beep`) with sound preview and mute toggle.
-- **Persistent Settings**: Automatically saves preferences and window placement in `%LOCALAPPDATA%\SandTimer\settings.json`.
+![SandTimer in the Classic style with gold sand, the toolbar, and 15 minutes 15 seconds remaining](docs/sandtimer.png)
 
-## Requirements
+## Get started
 
-- Windows 10 / 11 (x64)
-- Microsoft Edge WebView2 Runtime (pre-installed on modern Windows 10/11; if missing, the app prompts to open the official Microsoft installer)
-- `.NET 8.0 Desktop Runtime` (only required for `SandTimer.exe`; if missing, Windows automatically prompts to download it. `SandTimer-mini.exe` requires no `.NET` runtime)
+Download one executable and run it. Both editions have the same controls, four hourglass styles, custom sand colors, and four alarm sounds. They share your preferences and window position.
 
-## Build & Run
+| Edition | Requirements |
+| --- | --- |
+| [SandTimer-mini.exe](https://github.com/askac/sandtimer/releases/latest/download/SandTimer-mini.exe) | Native Win32 build. No .NET runtime required. |
+| [SandTimer.exe](https://github.com/askac/sandtimer/releases/latest/download/SandTimer.exe) | WinForms build. Requires the [x64 .NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). |
 
-Use `build.bat` to build both standalone single-file executables (`publish\SandTimer.exe` and `publish\SandTimer-mini.exe`), or specify `mini` / `dotnet`:
+Both editions need Windows 10 or 11 (x64) and [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section) with WebGL 2 enabled.
 
-```bat
-build.bat
-build.bat mini
-build.bat dotnet
-```
+## Use the timer
 
-For local development with `.NET 8`:
+The first countdown starts at five minutes. Click the hourglass, the time, or the gear to open **Settings**. Choose a preset or enter minutes and seconds and press **Set**. Changing the duration immediately starts a new countdown.
 
-```powershell
-dotnet build
-dotnet run
-```
+| Action | Control |
+| --- | --- |
+| Show the toolbar | Hover over the widget |
+| Pause or resume | Press **Space** or click the play/pause button |
+| Restart the countdown | Click **Flip & Reset** |
+| Move the widget | Drag the hourglass or the toolbar handle |
+| Rotate the view | Right-drag or hold **Shift** while dragging |
+| Zoom in or out | Scroll over the hourglass or use the size slider |
+| Pin the widget or mute the alarm | Use the pin or speaker button |
+| Close settings | Press **Esc** or click **Done** |
 
-## Controls
+## Build on Windows
 
-- **Hover**: Reveals the floating quick-action bar (`Move`, `Start/Pause`, `Flip/Reset`, `Always on Top`, `Mute`, `Settings`, `Close`).
-- **Left-click Hourglass**: Toggles the settings popover.
-- **Left-drag**: Moves the widget anywhere on screen.
-- **Right-drag (or `Shift` + Left-drag)**: Orbits the 3D camera around the hourglass.
-- **Mouse Wheel**: Zooms the 3D camera in/out.
-- **`Space` / `Esc`**: Toggles Start/Pause or closes the settings popover.
+Use the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) for the WinForms edition and NuGet restore. For Mini, install Visual Studio 2022 or Build Tools with **Desktop development with C++** and a Windows SDK.
+
+Run `build.bat` to build both executables in `publish\`. Use `build.bat mini` or `build.bat dotnet` to build just one. Both embed the files in `wwwroot`. For WinForms development, run `dotnet run`.
+
+## License and privacy
+
+You can use SandTimer at home or at work, modify it, and share it for free with the required notices. Selling copies, charging for access, or bundling it into a paid product requires written permission from **askac**. See the [license](LICENSE).
+
+SandTimer saves preferences in `%LOCALAPPDATA%\SandTimer\settings.json`. See the [privacy policy](PRIVACY.md) and [third-party notices](THIRD-PARTY-NOTICES.txt).
+
+AI tools assisted development. The app renders the hourglass locally with WebGL 2 and synthesizes alarms with Web Audio. It runs without an AI model or account.

@@ -240,7 +240,7 @@ public sealed class WidgetForm : Form
     {
         const string WebView2DownloadUrl = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
         DialogResult choice = MessageBox.Show(
-            "Microsoft Edge WebView2 Runtime is required to display the 3D Hourglass.\n\nWould you like to open the official Microsoft download page to install it now?",
+                "Microsoft Edge WebView2 Runtime is required to display the 3D hourglass.\n\nWould you like to download the WebView2 installer from Microsoft?",
             "Missing Runtime - SandTimer",
             MessageBoxButtons.YesNo,
             MessageBoxIcon.Information);

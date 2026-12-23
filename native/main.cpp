@@ -286,7 +286,8 @@ AppSettings LoadSettings() {
 
     std::ostringstream ss;
     ss << ifs.rdbuf();
-    JsonParser parser(ss.str());
+    const std::string json = ss.str();
+    JsonParser parser(json);
     auto root = parser.parse();
     if (!root || root->kind != JsonValue::Kind::Object) return s;
 
@@ -445,8 +446,8 @@ private:
         const wchar_t* downloadUrl = L"https://go.microsoft.com/fwlink/p/?LinkId=2124703";
         int choice = MessageBoxW(
             hwnd_,
-            L"Microsoft Edge WebView2 Runtime is required to display the 3D Hourglass.\n\n"
-            L"Would you like to open the official Microsoft download page to install it now?",
+            L"Microsoft Edge WebView2 Runtime is required to display the 3D hourglass.\n\n"
+            L"Would you like to download the WebView2 installer from Microsoft?",
             L"Missing Runtime - SandTimer",
             MB_YESNO | MB_ICONINFORMATION);
         if (choice == IDYES) {
